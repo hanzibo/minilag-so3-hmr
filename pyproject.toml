@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "minilag-so3-hmr"
+version = "0.1.0"
+description = "Plug-and-play strictly causal SO(3) Geodesic ADRC-MiniLag temporal filter for Human Mesh Recovery (SMPL/SMPL-X)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+dependencies = [
+    "numpy>=1.22",
+    "scipy>=1.9",
+]
+
+[tool.setuptools.packages.find]
+include = ["minilag_so3*"]
