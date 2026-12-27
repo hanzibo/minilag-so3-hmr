@@ -52,7 +52,33 @@ One-Euro（Casiez et al., CHI 2012）在 HMR 实时去抖中广泛使用，但�
 
 ---
 
-## 5. 5 段大幅度舞蹈对比视频（FAB-H 实跑）
+## 5. 双机实拍硬件验证（Orbbec Gemini 336L + 3D 光学标记小球）
+
+为验证真实工业/消费级相机下的去抖、延迟与超幅表现，使用两台外参标定的 **Orbbec Gemini 336L**（30 fps）录制了 **10 段高动态实拍序列**（5 次右臂侧抬急停 + 5 次右臂侧抬急回，共 1,500 帧），并在右手腕粘贴光学反射标记小球，经双目三角化获得相机 A 坐标系下的 3D 物理真值轨迹（`FAB-H` 经标定内参 $K_A$ 去畸变后推理，实测手腕与小球 $y$ 轴相关系数 `0.9963~0.9999`）：
+
+| 方法 | 因果性 | W-RMSE ↓ (mm) | W-AccE ↓ (m/s²) | **Δτ_fl ↓ (ms)** | **DSO(停) (mm)** *(GT=24.55)* | **PEA(回) ↓ (%)** | **τ_pk(回) ↓ (ms)** | **StatJit ↓ (m/s³)** | RootAcc ↓ (m/s²) | 2DDrft (px) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Raw (FAB-H)** | 原始 | `29.74` | `4.74` | `+0.0` | `27.02` | `+0.00%` | `+12.6` | `445.85` | `7.50` | `0.00` |
+| **One-Euro** (`2.0, 5.0`) | 因果 | `33.06` | `2.70` | `+16.5` | `21.58` | `+0.59%` | `+22.6` | `167.32` | `1.97` | `0.73` |
+| **One-Euro** (`1.0, 0.05`) | 因果 | `89.74` | `3.47` | `+100.9` | `1.92` | `+11.36%` | `+102.7` | `151.40` | `1.43` | `2.10` |
+| **`MiniLag-v3-SO3`** | **因果** | **`30.90`** | **`3.00`** | **`+11.9`** | **`23.76`** | **`-0.15%`** | **`+19.6`** | **`157.07`** | **`1.36`** | **`0.81`** |
+| **Butterworth 5Hz** | 非因果 | `27.45` | `2.56` | `+0.7` | `26.98` | `-0.04%` | `+12.9` | `151.52` | `1.57` | `0.51` |
+| **SmoothNet W=32** | 非因果 | `35.16` | `3.09` | `+14.2` | `33.69` *(过冲)* | `+5.54%` *(削峰)* | `+31.3` | `407.22` | `7.49` | `1.82` |
+
+- **去抖达标**：静止保持段全身 Jerk 下降 **64.8%**（`445.85 → 157.07 m/s³`），距离非因果 Butterworth 仅差 3.7%；骨盆根加速度下降 **81.9%**（`7.50 → 1.36 m/s²`）。
+- **低延迟 + 零超幅 + 零削峰**：相对 Raw 仅新增 **`+11.9 ms`**（0.36 帧）因果延迟；急停超幅（`23.76 mm`）紧贴人体手臂真实物理回弹（`24.55 mm`，零滤波额外超幅）；急回峰值削峰 **`-0.15%`**，2D 重投影漂移仅 **`0.81 px`**。
+
+![实拍右手腕轨迹 vs 3D 光学小球真值](assets/real_wrist_trajectories.png)
+
+![实拍 10 序列核心指标对比](assets/real_metrics_summary.png)
+
+实拍 2×3 叠加对比视频（绿圈 = 3D 光学小球真值投影，紫点 = 滤波后 SMPL 右手腕投影）：
+- 右臂侧抬急停：[real_demo_abrupt_stop_round1.mp4](assets/videos/real_demo_abrupt_stop_round1.mp4)
+- 右臂侧抬急回：[real_demo_abrupt_return_round1.mp4](assets/videos/real_demo_abrupt_return_round1.mp4)
+
+---
+
+## 6. 5 段大幅度舞蹈对比视频（FAB-H 实跑）
 
 每段视频均为 2×3 同步对比（上排：`Original` | `FAB-H Raw` | `One-Euro`；下排：`MiniLag-v3-SO3` | `Butterworth 5Hz` | `SmoothNet W=32`）：
 
@@ -66,7 +92,7 @@ One-Euro（Casiez et al., CHI 2012）在 HMR 实时去抖中广泛使用，但�
 
 ---
 
-## 6. 即插即用快速上手
+## 7. 即插即用快速上手
 
 ```bash
 pip install -e .
@@ -92,8 +118,14 @@ for R_t, transl_t, timestamp_s in stream:
     tr_smooth = root_filter.step(transl_t, timestamp_s)   # (3,)
 ```
 
-### 复现全量 AIST++ 评测与视频渲染
+### 复现评测与视频渲染
 ```bash
+# AIST++ 137 序列全量评测与舞蹈 Demo 渲染
 python scripts/eval_aistpp_test.py
 python scripts/render_demos.py
+
+# 双机 Gemini 336L 实拍评测与叠加视频渲染
+python scripts/real_step1_fab_h.py
+python scripts/real_step2_eval.py
+python scripts/real_step3_render.py
 ```
